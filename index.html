@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOEIC Agent 800 | 菁英特務訓練</title>
+    <style>
+        :root {
+            --primary: #00f2fe;
+            --secondary: #4facfe;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #e2e8f0;
+            --success: #22c55e;
+            --error: #ef4444;
+            --accent: #f59e0b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            width: 100%;
+            padding: 20px;
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+            position: fixed;
+            top: 0;
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9rem;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 5px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Main Container */
+        main {
+            margin-top: 100px;
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        /* Screen Sections */
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Dashboard */
+        .mission-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .mission-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .mission-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 15px -3px rgba(0, 242, 254, 0.2);
+        }
+
+        .icon { font-size: 2rem; margin-bottom: 10px; display: block; }
+        
+        /* Quiz Interface */
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #334155;
+            border-radius: 3px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--secondary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .timer-line {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 4px;
+            background: var(--accent);
+            width: 100%;
+            transition: width 1s linear;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            margin-bottom: 25px;
+            line-height: 1.6;
+            text-align: left;
+        }
+
+        .highlight { color: var(--primary); font-weight: bold; }
+
+        .options-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+
+        .option-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+        .option-btn.correct { background: var(--success); border-color: var(--success); }
+        .option-btn.wrong { background: var(--error); border-color: var(--error); }
+
+        .feedback-area {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            display: none;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        /* Buttons */
+        .btn {
+            background: linear-gradient(45deg, var(--secondary), var(--primary));
+            border: none;
+            padding: 12px 30px;
+            color: #000;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-size: 1rem;
+            transition: transform 0.1s;
+        }
+        
+        .btn:active { transform: scale(0.95); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">TOEIC Agent 800</div>
+        <div class="stats">
+            <div class="stat-box">💎 <span id="score">0</span></div>
+            <div class="stat-box">🔥 <span id="combo">0</span></div>
+        </div>
+    </header>
+
+    <main>
+        <div id="dashboard" class="screen active">
+            <h1>選擇你的任務</h1>
+            <p style="color: #94a3b8; margin-bottom: 30px;">完成情境訓練，解鎖高階單字庫。</p>
+            
+            <div class="mission-grid">
+                <div class="mission-card" onclick="startMission('business')">
+                    <span class="icon">💼</span>
+                    <h3>商務會議</h3>
+                    <p style="font-size:0.8rem; color:#94a3b8;">Part 5 & 6 語法強化</p>
+                </div>
+                <div class="mission-card" onclick="startMission('travel')">
+                    <span class="icon">✈️</span>
+                    <h3>差旅與預訂</h3>
+                    <p style="font-size:0.8rem; color:#94a3b8;">聽力關鍵字偵測</p>
+                </div>
+                <div class="mission-card" onclick="startMission('hr')">
+                    <span class="icon">🤝</span>
+                    <h3>人事求職</h3>
+                    <p style="font-size:0.8rem; color:#94a3b8;">正式書信閱讀</p>
+                </div>
+                <div class="mission-card" onclick="startMission('finance')">
+                    <span class="icon">📊</span>
+                    <h3>財務預算</h3>
+                    <p style="font-size:0.8rem; color:#94a3b8;">高階圖表詞彙</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="quiz-screen" class="screen">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress"></div>
+            </div>
+            
+            <div class="question-card">
+                <div id="question-container">
+                    <h2 style="font-size: 1rem; color: var(--secondary); margin-top:0;">MISSION: DECODE</h2>
+                    <p class="question-text" id="q-text">Loading...</p>
+                    <div class="options-grid" id="options-container">
+                        </div>
+                </div>
+                <div class="timer-line" id="timer-line"></div>
+            </div>
+
+            <div id="feedback" class="feedback-area">
+                </div>
+
+            <button id="next-btn" class="btn" style="display:none;" onclick="nextQuestion()">下一題</button>
+        </div>
+
+        <div id="result-screen" class="screen">
+            <span style="font-size: 4rem;">🏆</span>
+            <h1>任務完成</h1>
+            <h2 id="final-score" style="color: var(--primary);"></h2>
+            <p id="feedback-msg">正在分析您的 TOEIC 預測落點...</p>
+            
+            <div style="background:rgba(255,255,255,0.05); padding:20px; border-radius:10px; margin:20px 0; text-align:left;">
+                <h3>重點複習：</h3>
+                <ul id="review-list" style="padding-left: 20px; color: #cbd5e1;"></ul>
+            </div>
+
+            <button class="btn" onclick="location.reload()">返回總部 (Dashboard)</button>
+        </div>
+    </main>
+
+    <script>
+        // 模擬題庫 (Data Structure)
+        const missions = {
+            business: [
+                {
+                    q: "The board of directors ______ the proposal after a lengthy discussion yesterday.",
+                    options: ["approve", "approves", "approved", "approving"],
+                    answer: 2,
+                    type: "Grammar",
+                    note: "關鍵字是 'yesterday'，表示過去式。主詞 Board 可視為單數集合體，但時間副詞決定了動詞時態應為 approved。"
+                },
+                {
+                    q: "Ms. Lee is ______ for coordinating the upcoming marketing campaign.",
+                    options: ["responsive", "responsible", "responding", "responsibility"],
+                    answer: 1,
+                    type: "Vocab",
+                    note: "片語 'be responsible for' 意為『負責...』。Responsive 是『反應靈敏的』，語意不符。"
+                },
+                {
+                    q: "Despite the budget cuts, the team managed to ______ the project deadline.",
+                    options: ["meet", "see", "gather", "create"],
+                    answer: 0,
+                    type: "Collocation",
+                    note: "TOEIC 高頻搭配詞：'meet the deadline' (趕上截止期限)。"
+                }
+            ],
+            travel: [
+                {
+                    q: "Please ______ your boarding pass and passport ready for inspection.",
+                    options: ["have", "make", "take", "do"],
+                    answer: 0,
+                    type: "Collocation",
+                    note: "常用語 'have [something] ready'。"
+                },
+                {
+                    q: "The flight has been ______ due to severe weather conditions.",
+                    options: ["delaying", "delayed", "delays", "delay"],
+                    answer: 1,
+                    type: "Passive Voice",
+                    note: "被動語態 has been + Vpp (delayed)。"
+                }
+            ]
+        };
+
+        // Game State
+        let currentMission = [];
+        let currentIndex = 0;
+        let score = 0;
+        let combo = 0;
+        let reviewItems = [];
+        let timerInterval;
+
+        // Elements
+        const screens = document.querySelectorAll('.screen');
+        const qText = document.getElementById('q-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackEl = document.getElementById('feedback');
+        const nextBtn = document.getElementById('next-btn');
+        const progressFill = document.getElementById('progress');
+        const scoreEl = document.getElementById('score');
+        const comboEl = document.getElementById('combo');
+
+        // Utils
+        function showScreen(id) {
+            screens.forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function startMission(topic) {
+            // 簡單處理：如果題庫不夠，就先用 business
+            currentMission = missions[topic] || missions['business'];
+            currentIndex = 0;
+            score = 0;
+            combo = 0;
+            reviewItems = [];
+            updateStats();
+            showScreen('quiz-screen');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const data = currentMission[currentIndex];
+            qText.innerHTML = data.q.replace('______', '<span class="highlight">______</span>');
+            optionsContainer.innerHTML = '';
+            feedbackEl.style.display = 'none';
+            nextBtn.style.display = 'none';
+            
+            // Progress Bar
+            const pct = (currentIndex / currentMission.length) * 100;
+            progressFill.style.width = `${pct}%`;
+
+            // Start Timer Animation (Visual only for now)
+            document.getElementById('timer-line').style.width = '100%';
+            setTimeout(() => document.getElementById('timer-line').style.width = '0%', 100);
+
+            data.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = `(${String.fromCharCode(65 + idx)}) ${opt}`;
+                btn.onclick = () => checkAnswer(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIdx, btnElement) {
+            // Disable all buttons
+            const buttons = optionsContainer.querySelectorAll('.option-btn');
+            buttons.forEach(b => b.disabled = true);
+
+            const data = currentMission[currentIndex];
+            const isCorrect = selectedIdx === data.answer;
+
+            if (isCorrect) {
+                btnElement.classList.add('correct');
+                score += 100 + (combo * 10); // Combo bonus
+                combo++;
+                feedbackEl.innerHTML = `<strong style="color:var(--success)">CORRECT!</strong><br>${data.note}`;
+            } else {
+                btnElement.classList.add('wrong');
+                buttons[data.answer].classList.add('correct'); // Show correct answer
+                combo = 0;
+                feedbackEl.innerHTML = `<strong style="color:var(--error)">INCORRECT</strong><br>${data.note}`;
+                reviewItems.push(data); // Add to review list
+            }
+
+            feedbackEl.style.display = 'block';
+            nextBtn.style.display = 'block';
+            updateStats();
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < currentMission.length) {
+                loadQuestion();
+            } else {
+                finishGame();
+            }
+        }
+
+        function updateStats() {
+            scoreEl.innerText = score;
+            comboEl.innerText = combo;
+        }
+
+        function finishGame() {
+            showScreen('result-screen');
+            document.getElementById('final-score').innerText = `總分: ${score}`;
+            
+            const reviewList = document.getElementById('review-list');
+            reviewList.innerHTML = '';
+            
+            if (reviewItems.length === 0) {
+                document.getElementById('feedback-msg').innerText = "完美任務！你的實力已達 TOEIC 800+ 水準。";
+                reviewList.innerHTML = '<li>無錯誤題目，繼續保持！</li>';
+            } else {
+                document.getElementById('feedback-msg').innerText = `任務結束。你需要複習 ${reviewItems.length} 個重點。`;
+                reviewItems.forEach(item => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `${item.q}<br><small style="color:#94a3b8">${item.note}</small>`;
+                    li.style.marginBottom = '10px';
+                    reviewList.appendChild(li);
+                });
+            }
+        }
+    </script>
+</body>
+</html>
